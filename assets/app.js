@@ -33,7 +33,8 @@ const ND = (() => {
     const r = await fetch(url, { cache: 'no-store' });
     const text = await r.text();
     dirty = false;
-    try { localStorage.setItem(cacheKey(sheet), text); } catch (e) { /* 容量オーバーなどは無視 */ }
+    // 容量オーバーで保存できないときは、古い控えを消す（古いまま表示され続けないように）
+    try { localStorage.setItem(cacheKey(sheet), text); } catch (e) { try { localStorage.removeItem(cacheKey(sheet)); } catch (e2) {} }
     if (text !== shown) onData(JSON.parse(text).map(norm));
   }
 
