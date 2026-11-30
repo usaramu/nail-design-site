@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>デザイン</title>
-  <link rel="stylesheet" href="../assets/style.css?v=202611291807">
+  <link rel="stylesheet" href="../assets/style.css?v=202611301157">
   <style>
     .design { border-top: 1px solid var(--line); padding: 14px 0 0; margin-bottom: 8px; }
     .design > summary {
@@ -164,12 +164,13 @@
 
   <p id="msg" class="note"></p>
 
-  <script src="../assets/config.js?v=202611291807"></script>
-  <script src="../assets/app.js?v=202611291807"></script>
+  <script src="../assets/config.js?v=202611301157"></script>
+  <script src="../assets/app.js?v=202611301157"></script>
   <script>
     const $ = s => document.querySelector(s);
     let items = [];
     let images = []; // 差し替えた指示画像（シート designimages）
+    const PAGE_KEY = new URLSearchParams(location.search).get('d') || '';
     const KINDS = ['ジェル', 'パーツ'];
     const photoSrc = p => /^(https?:|data:)/.test(p) ? p : '../' + p;
     const ph = i => i.photo && !String(i.photo).startsWith('text:')
@@ -203,7 +204,7 @@
         let loaded = false;
         await Promise.all([
           ND.listFast(null, d => { items = d; loaded = true; render(); }),
-          ND.listFast('designimages', d => { images = d; if (loaded) render(); }).catch(() => { images = []; })
+          ND.listFast('designimages', d => { images = d.filter(x => x.design === PAGE_KEY); if (loaded) render(); }, { design: PAGE_KEY }).catch(() => { if (loaded) render(); $('#msg').textContent = '指示画像の読み込みに失敗しました。ページを開き直してみてください。'; })
         ]);
       } catch (e) {
         $('#msg').textContent = '読み込みに失敗しました: ' + e.message;

@@ -51,8 +51,17 @@ function readRows_(sh) {
 
 // 全件取得（サイトから読み込むとき）。?sheet=prompts で指示プロンプトを取得
 function doGet(e) {
-  const name = (e && e.parameter && e.parameter.sheet) || SHEET_NAME;
-  return out_(readRows_(sheetByName_(name)));
+  const p = (e && e.parameter) || {};
+  const name = p.sheet || SHEET_NAME;
+  let rows = readRows_(sheetByName_(name));
+  // 指示画像の表は重いので、必要な分だけ返す
+  //   light=1    … 画像の分割データ（STEP2A#0 など）を除く（デザイン一覧用）
+  //   design=xxx … そのデザインの行だけ（デザインのページ用）
+  if (name === 'designimages') {
+    if (p.design) rows = rows.filter(r => String(r.design) === String(p.design));
+    else if (p.light) rows = rows.filter(r => String(r.slot).indexOf('#') < 0);
+  }
+  return out_(rows);
 }
 
 // 指示プロンプトの追加・編集・削除

@@ -20,21 +20,23 @@ const ND = (() => {
 
   // すぐ表示するための控え（この端末に保存）。まず控えを出し、裏で最新を取ってきて差し替える
   let dirty = false; // 変更を送った直後は古い控えを出さない
-  const cacheKey = sheet => 'nd_cache_' + (sheet || 'items');
-  async function listFast(sheet, onData) {
+  const qs = params => Object.entries(params || {}).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('');
+  const cacheKey = (sheet, params) => 'nd_cache_' + (sheet || 'items') + qs(params);
+  // params: 例 { light: 1 }（指示画像の中身を除いて軽く取る）、{ design: 'xxx' }（そのデザインだけ取る）
+  async function listFast(sheet, onData, params) {
     let shown = null;
     if (!dirty) {
       try {
-        shown = localStorage.getItem(cacheKey(sheet));
+        shown = localStorage.getItem(cacheKey(sheet, params));
         if (shown) onData(JSON.parse(shown).map(norm));
       } catch (e) { shown = null; }
     }
-    const url = cfg.API_URL + (sheet ? '?sheet=' + encodeURIComponent(sheet) : '');
+    const url = cfg.API_URL + '?sheet=' + encodeURIComponent(sheet || 'items') + qs(params);
     const r = await fetch(url, { cache: 'no-store' });
     const text = await r.text();
     dirty = false;
     // 容量オーバーで保存できないときは、古い控えを消す（古いまま表示され続けないように）
-    try { localStorage.setItem(cacheKey(sheet), text); } catch (e) { try { localStorage.removeItem(cacheKey(sheet)); } catch (e2) {} }
+    try { localStorage.setItem(cacheKey(sheet, params), text); } catch (e) { try { localStorage.removeItem(cacheKey(sheet, params)); } catch (e2) {} }
     if (text !== shown) onData(JSON.parse(text).map(norm));
   }
 
@@ -312,6 +314,14 @@ const ND = (() => {
         c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
         let q = .85, out = c.toDataURL('image/jpeg', q);
         while (out.length > 45000 && q > .4) { q -= .08; out = c.toDataURL('image/jpeg', q); }
+        // それでも大きいときは、サイズを少しずつ小さくする
+        while (out.length > 45000 && c.width > 300) {
+          const w = Math.round(c.width * .85), h = Math.round(c.height * .85);
+          const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+          c2.getContext('2d').drawImage(c, 0, 0, w, h);
+          c.width = w; c.height = h; c.getContext('2d').drawImage(c2, 0, 0);
+          out = c.toDataURL('image/jpeg', .7);
+        }
         done(out);
       };
       d.showModal();

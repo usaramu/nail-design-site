@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>デザイン一覧</title>
-  <link rel="stylesheet" href="../assets/style.css?v=202611291807">
+  <link rel="stylesheet" href="../assets/style.css?v=202611301157">
   <style>
     .design { border-top: 1px solid var(--line); padding: 14px 0 0; margin-bottom: 8px; }
     .design > summary {
@@ -104,8 +104,8 @@
 
   <p id="msg" class="note"></p>
 
-  <script src="../assets/config.js?v=202611291807"></script>
-  <script src="../assets/app.js?v=202611291807"></script>
+  <script src="../assets/config.js?v=202611301157"></script>
+  <script src="../assets/app.js?v=202611301157"></script>
   <script>
     const $ = s => document.querySelector(s);
     let items = [];
@@ -143,7 +143,7 @@
         let loaded = false;
         await Promise.all([
           ND.listFast(null, d => { items = d; loaded = true; render(); }),
-          ND.listFast('designimages', d => { images = d; if (loaded) render(); }).catch(() => { images = []; })
+          ND.listFast('designimages', d => { images = d; if (loaded) render(); }, { light: 1 }).catch(() => { if (loaded) render(); $('#msg').textContent = 'デザインの読み込みに失敗しました。ページを開き直してみてください。'; })
         ]);
       } catch (e) {
         $('#msg').textContent = '読み込みに失敗しました: ' + e.message;
